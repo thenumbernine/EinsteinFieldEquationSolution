@@ -13,20 +13,20 @@ local data = function(t) return table.map(t, U) end
 local function inc()
 	M = m(R)	--  matter within planet radius, in m
 
-	--  lapse 
+	--  lapse
 	--  lapse without considering hydrostatic pressure (i.e. if m(r) = m(radius), i.e. if radius=0, i.e. a black hole)
 	-- schwarzschild_alpha(r) = sqrt(1 - 2*m(r)/r)
 	--  lapse with considerations (MTW box 23.2 eqn 6)
-	schwarzschild_alpha = function(r) 
-		return r > R 
-			and math.sqrt(1 - 2*M/r) 
-			or (1.5*math.sqrt(1 - 2*M/R) - .5*math.sqrt(1 - 2*M*r*r/(R*R*R))) 
+	schwarzschild_alpha = function(r)
+		return r > R
+			and math.sqrt(1 - 2*M/r)
+			or (1.5*math.sqrt(1 - 2*M/R) - .5*math.sqrt(1 - 2*M*r*r/(R*R*R)))
 	end
 
 	--  derivative of lapse wrt radius
 	schwarzschild_dr_alpha = function(r)
-		return r > R 
-			and (M / (r * r * math.sqrt(1 - 2*M/r))) 
+		return r > R
+			and (M / (r * r * math.sqrt(1 - 2*M/r)))
 			or M*r/(R*R*R*math.sqrt(1 - 2*M*r*r/(R*R*R)))
 	end
 
@@ -36,12 +36,12 @@ local function inc()
 	end
 
 	--  schwarzschild gravity = Gamma_rtt = -alpha d/dr alpha ... times c^2 for m/s^2
-	schwarzschild_gravity = function(r) 
+	schwarzschild_gravity = function(r)
 		return -schwarzschild_alpha(r) * schwarzschild_dr_alpha(r) * c^2
 	end
 
 	--  newton gravity ... times c^2 for m/s^2
-	newton_gravity = function(r) 
+	newton_gravity = function(r)
 		return -m(r) / r^2 * c^2
 	end
 
@@ -59,7 +59,7 @@ local function inc()
 	Sigma = function(r,a,theta)
 		return r^2 + a^2 * math.cos(theta)^2
 	end
-	kerr_gravity = function(r,a,theta) 
+	kerr_gravity = function(r,a,theta)
 		return -2*m(r) * Delta(r,a) * (r^2 - a^2 * math.cos(theta)^2) / (2 * Sigma(r,a,theta)^3) * c^2
 	end
 end
@@ -75,7 +75,7 @@ cm_in_m = 1/100
 kg_in_g = 1000
 g_in_kg = 1/kg_in_g
 kg_in_m = G / c / c
-Pa_in_m = kg_in_m / c / c 
+Pa_in_m = kg_in_m / c / c
 
 theta = math.pi/2						--  polar angle for Kerr metric
 
@@ -133,7 +133,7 @@ gnuplot{
 	{using='1:4', title='kerr gravity'},
 }
 
---  show differences in gravity 
+--  show differences in gravity
 local x = (I-.5)/n * R*2
 gnuplot{
 	output = 'images/gravity differences.png',
@@ -167,7 +167,7 @@ gnuplot{
 	output = 'images/kerr fast rotation vs. kerr rotation.png',
 	style = 'data lines',
 	ylabel = 'm/s^2',
-	data = data{x, 
+	data = data{x,
 		function(i) return math.abs(kerr_gravity(x(i),520000*earth_a,theta)) - math.abs(kerr_gravity(x(i),earth_a,theta)) end,
 	},
 	{using='1:2', title='|kerr fast rotation|-|kerr w/rotation| ... how to double gravity only using rotation'},
@@ -176,7 +176,7 @@ gnuplot{
 -- constant density vs PREM
 
 local function loadtable(fn)
-	return path(fn):read():trim():split'\n':filter(function(l)
+	return path(fn):read():trim():split'\n':filteri(function(l)
 		return l:sub(1,1) ~= '#'
 	end):map(function(l)
 		return l:split'%s+':map(tonumber:o(I))
@@ -209,7 +209,7 @@ earthdata:append(loadtable'ussa.txt':map(function(row)
 end))
 
 -- add some more precision to the last radial coordinate
-assert(earthdata[premsize].r == 6371e+3) earthdata[premsize].r = R	
+assert(earthdata[premsize].r == 6371e+3) earthdata[premsize].r = R
 -- replace the P=0's with z=0 atmosphere pressure
 assert(earthdata[premsize-2].P == 0) earthdata[premsize-2].P = earthdata[premsize+1].P
 assert(earthdata[premsize-1].P == 0) earthdata[premsize-1].P = earthdata[premsize+1].P
@@ -218,7 +218,7 @@ assert(earthdata[premsize].P == 0) earthdata[premsize].P = earthdata[premsize+1]
 --print(earthdata:map(function(l) return tolua(l) end):concat'\n')
 
 -- integrate piecewise linear radial function
-m = function(r) 
+m = function(r)
 	local sum = 0
 	local done
 	for i=1,#earthdata-1 do
@@ -228,7 +228,7 @@ m = function(r)
 		local rho2 = earthdata[i+1].rho
 		if r < r2 then
 			local f = (r - r1) / (r2 - r1)
-			rho2 = (1-f) * rho1 + f * rho2 
+			rho2 = (1-f) * rho1 + f * rho2
 			r2 = r
 			done = true
 		end
@@ -243,7 +243,7 @@ m = function(r)
 		end
 		if done then break end
 	end
-	return sum 
+	return sum
 end
 local epsilon = 1e-6
 dm_dr = function(R) return (m(R+epsilon) - m(R-epsilon)) / (2 * epsilon) end
@@ -278,7 +278,7 @@ gnuplot{
 	{using='1:4', title='kerr gravity'},
 }
 
---  show differences in gravity 
+--  show differences in gravity
 local x = (I-.5)/n * R*2
 gnuplot{
 	output = 'images/earth profile gravity differences.png',

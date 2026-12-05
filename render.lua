@@ -34,7 +34,7 @@ filename = filename or 'out.txt'
 
 local viewAngle = quat()
 local viewDist = 2
-	
+
 local texForCol = {}
 local hsvTex
 local volumeShader
@@ -74,7 +74,7 @@ function App:initGL()
 	self.pts = table()
 	self.min = table()
 	self.max = table()
-	
+
 	for l in io.lines(filename) do
 		l = l:trim()
 		if #l > 0 then
@@ -219,12 +219,12 @@ void main() {
 	vec3 texColor = texture2D(hsvTex, vec2(value, .5)).rgb;
 	float voxelAlpha = pow(alpha, alphaGamma);
 	vec4 voxelColor = vec4(texColor, voxelAlpha);
-	
+
 	//calculate normal in screen coordinates
 	vec4 n = gl_ModelViewProjectionMatrix * vec4(normal, 0.);
 	//determine length of line through slice at its angle
 	voxelColor.a /= -n.w;
-	
+
 	gl_FragColor = vec4(voxelColor.rgb, voxelColor.a * alpha);
 }
 ]],
@@ -249,7 +249,7 @@ function App:event(eventPtr)
 	App.super.event(self, eventPtr)
 	imguiCapturing = ig.igGetIO()[0].WantCaptureKeyboard
 	if imguiCapturing then return end
-	
+
 	if eventPtr[0].type == sdl.SDL_EVENT_KEY_DOWN
 	or eventPtr[0].type == sdl.SDL_EVENT_KEY_UP
 	then
@@ -296,9 +296,9 @@ function App:update()
 			end
 		end
 	end
-	
-	gl.glClear(bit.bor(gl.GL_COLOR_BUFFER_BIT, gl.GL_DEPTH_BUFFER_BIT))
-	
+
+	gl.glClear(gl.GL_COLOR_BUFFER_BIT | gl.GL_DEPTH_BUFFER_BIT)
+
 	gl.glMatrixMode(gl.GL_PROJECTION)
 	gl.glLoadIdentity()
 	local w, h = self:size()
@@ -308,7 +308,7 @@ function App:update()
 
 	gl.glMatrixMode(gl.GL_MODELVIEW)
 	gl.glLoadIdentity()
-	
+
 	gl.glTranslatef(0, 0, -viewDist)
 
 	local aa = viewAngle:toAngleAxis()
@@ -367,7 +367,7 @@ function App:update()
 			jmin, jmax, jdir = n, 0, -1
 		end
 		gl.glUniform3f(volumeShader.uniforms.normal.loc, fwddir==1 and jdir or 0, fwddir==2 and jdir or 0, fwddir==3 and jdir or 0)
-		
+
 		gl.glBegin(gl.GL_QUADS)
 		for j=jmin,jmax,jdir do
 			local f = j/n
@@ -383,7 +383,7 @@ function App:update()
 		end
 		gl.glEnd()
 	end
-	
+
 	gl.glDisable(gl.GL_BLEND)
 
 	gl.glDisable(gl.GL_TEXTURE_GEN_S)
@@ -402,16 +402,16 @@ function App:update()
 				gl.glEnable(gl.GL_CLIP_PLANE0+i-1)
 			end
 		end
-	
-		
+
+
 		gl.glDisable(gl.GL_DEPTH_TEST)
 
 		self.gradLists = self.gradLists or {}
 		self.gradLists[col] = self.gradLists[col] or {}
-		
+
 		self.curlLists = self.curlLists or {}
 		self.curlLists[col] = self.curlLists[col] or {}
-		
+
 		for curl=0,1 do
 			if (curl==0 and showGradTrace) or (curl==1 and showCurlTrace) then
 				glcall(curl==0 and self.gradLists[col] or self.curlLists[col], function()
@@ -441,7 +441,7 @@ function App:update()
 											local i = intx(x)
 											if not i then return end
 											local f = x - i
-											
+
 											local indexm = 1 + i[1] + (self.max[1] + 1) * (i[2] + (self.max[2] + 1) * i[3])
 											assert(indexm >= 1 and indexm <= #self.pts, "failed for i="..i.." x="..x)
 											local dxm = vec3(
@@ -454,7 +454,7 @@ function App:update()
 												self.pts[indexp + 1][col] - self.pts[indexp - 1][col],
 												self.pts[indexp + self.max[1] + 1][col] - self.pts[indexp - self.max[1] - 1][col],
 												self.pts[indexp+(self.max[1]+1)*(self.max[2]+1)][col]-self.pts[indexp-(self.max[1]+1)*(self.max[2]+1)][col])
-									
+
 											-- one vector field is along the gradient ... the B field ...
 											-- the E field goes around ... normal to the plane of curvature of the B field? Frenet frame
 											-- the S vector is E x B
@@ -467,9 +467,9 @@ function App:update()
 											if len < 1e-20 then return end
 											return dx / len
 										end
-										
+
 										local h = 1/(self.max[1]+1)
-										
+
 										if curl==1 then
 											local T_of_x = dx_ds
 											dx_ds = function(x)
@@ -527,7 +527,7 @@ function App:update()
 			end
 		end
 		gl.glEnable(gl.GL_DEPTH_TEST)
-	
+
 		for i,clipInfo in ipairs(clipInfos) do
 			gl.glDisable(gl.GL_CLIP_PLANE0+i-1)
 		end
@@ -543,7 +543,7 @@ do return end -- TODO FIXME lots in here is broken
 	ig.luatableCombo('column', _G, 'col', colnames and colnames:sub(4) or range(4,colmax))
 	col = col + 4
 	ig.igText(('%.3e to %.3e'):format(self.min[col], self.max[col]))
-	
+
 	local gradImageSize = ig.ImVec2(128, 32)
 	ig.igImage(
 		ffi.cast('void*',ffi.cast('intptr_t',hsvTex.id)),
@@ -562,7 +562,7 @@ do return end -- TODO FIXME lots in here is broken
 		ig.igText(tostring( self.min[col] * (1-frac) + self.max[col] * frac ))
 		ig.igEndTooltip()
 	end
-	
+
 	ig.luatableSliderFloat('alpha', _G, 'alpha', 0, 1, '%.3e', 10)
 	ig.luatableSliderFloat('gamma', _G, 'alphaGamma', 0, 1000, '%.3e', 10)
 	ig.luatableCheckbox('flip gradient', _G, 'flipGradient')
